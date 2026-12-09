@@ -11,8 +11,8 @@ The remaining files are [`DATA.md`](DATA.md) for provenance and quality, [`RESUL
 ## Setup and run
 
 1. Place the **official cleaned REFIT** files under `CLEAN_REFIT_081116/` at the repository root, with names such as `CLEAN_House2.csv`. Keep `CLEAN_READ_ME_081116.txt` alongside them. The notebooks use these cleaned CSVs, not `REFIT_RAW_081116/` or the separately produced House 1 parquet.
-2. Use Python 3 with `numpy`, `pandas`, `matplotlib`, `seaborn`, `scikit-learn`, `jupyter`, `nbformat`, and an IPython kernel. The recorded run used pandas 2.3.3 and scikit-learn 1.7.2. The cleaned CSV directory is about 6.5 GB; allow enough disk space and memory to read it in chunks.
-3. Start from the **repository root** (`/home/nkey/flock` in this workspace). Open either notebook in JupyterLab and run all cells, or run:
+2. Use Python 3 with `numpy`, `pandas`, `matplotlib`, `seaborn`, `scikit-learn`, `statsmodels`, `jupyter`, `nbformat`, and an IPython kernel. The recorded run used pandas 2.3.3, scikit-learn 1.7.2, and statsmodels 0.14.5. The cleaned CSV directory is about 6.5 GB; allow enough disk space and memory to read it in chunks.
+3. Start from the **repository root** (`/home/nkey/flock` in this workspace). Open any of the three notebooks in JupyterLab and run all cells, or run:
 
    ```bash
    jupyter nbconvert --to notebook --execute --inplace REFIT_Washing_Machine_Exploratory_Analysis.ipynb
@@ -21,6 +21,12 @@ The remaining files are [`DATA.md`](DATA.md) for provenance and quality, [`RESUL
    ```
 
 The notebooks are self-contained and display their tables and plots. They do not require a saved model file or a network service. The disaggregation notebook processes 19 large CSVs and takes longer than the EDA notebook.
+
+## ARIMA notebook reference
+
+[`REFIT_Washing_Machine_ARIMA.ipynb`](../REFIT_Washing_Machine_ARIMA.ipynb) uses the cleaned **House 2 `Appliance2` washing-machine channel** to forecast its own next minute of power. It selects the longest complete one-minute run (**28,724 minutes, 08–28 May 2014 UTC**), then splits it chronologically: **14 days for fitting**, **3 days for order selection**, and **4,244 minutes for final testing**. Validation MAE selected **ARIMA(1,0,0)** from `(1,0,0)`, `(2,0,0)`, and `(1,0,1)`. The notebook reports fitted parameters, convergence, an actual-versus-forecast plot, and always-off and previous-minute-persistence baselines.
+
+On the held-out segment, ARIMA's **MAE was 4.8 W** and active-minute **F1 was 0.930**; persistence had **3.5 W MAE** and the same F1. Each one-step prediction uses the **previous actual washer reading**. This is a within-home forecasting result, **not** aggregate-only appliance disaggregation. The [ARIMA results section](RESULTS.md#3-separate-arima-one-step-forecasting-experiment) gives the comparison and interpretation.
 
 ## Key assumptions and preprocessing decisions
 
@@ -34,7 +40,7 @@ The notebooks are self-contained and display their tables and plots. They do not
 
 The model split is by **whole household**: 13 training homes (1–11, 13, 15), three validation homes (16–18), and three untouched test homes (19–21). This prevents windows from the same home's time series entering both training and evaluation. Training uses an activity-enriched sample of 386,644 minutes; validation and test use every usable minute. Validation selects the boosted probability cutoff and the random-forest/polynomial watt cutoffs by active-minute F1. Test metrics are reported once on 1,870,125 pooled minutes.
 
-The separate ARIMA notebook chooses House 2's longest continuous observed minute run, fits on its first 14 days, selects among three predeclared orders on the next 3 days, and tests on the remaining 4,244 minutes. Its one-step predictions use the **previous actual washer reading**. Its metrics therefore cannot be compared directly with the household-heldout, aggregate-only disaggregation scores.
+The ARIMA notebook uses a chronological **within-home** split, while the disaggregation notebook uses a **household-heldout** split. Their metrics answer different questions and should not be ranked against each other.
 
 The enriched training sample helps models see rare washer activity but distorts the natural off prevalence; validation cutoffs partly address this. Centred aggregate windows improve offline context but cannot be used unchanged for real-time alerts. Always-off is a strong MAE baseline because only **3.15%** of test minutes are active at ≥20 W. The notebooks report MAE, RMSE, active precision/recall/F1, and predicted-to-actual energy ratio so detection and power error are not confused.
 
