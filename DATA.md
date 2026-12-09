@@ -61,3 +61,7 @@ The notebooks then:
 - Appliance labels can change over time and household equipment differs. The source appliance list records at least one washing-machine channel change (House 13). Local validation is needed before using the labels for a customer product.
 
 See [`RESULTS.md`](RESULTS.md) for the event rule, model metrics, and plot interpretations.
+
+## Separate ARIMA forecast period
+
+The [ARIMA notebook](../REFIT_Washing_Machine_ARIMA.ipynb) uses House 2 `Appliance2` only. It selects the longest **consecutive** observed one-minute run by completeness: **08 May 2014 14:17 to 28 May 2014 13:00 UTC**, 28,724 minutes. The first 20,160 minutes are training data, the next 4,320 are validation, and the final 4,244 are test. No gap is interpolated inside the selected run. One-step forecasts use prior **observed washer** values, unlike aggregate-only disaggregation. The official forward filling still limits how independent adjacent readings really are.

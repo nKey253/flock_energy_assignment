@@ -79,3 +79,19 @@ The displayed day was selected **after evaluation** because it had the highest a
 4. **Offline context:** centred features use up to 15 minutes *after* the predicted minute; the reported metrics do not measure a real-time system.
 
 The [utility-facing recommendation](Recommendation.md) describes a realistic use case, how to test it, UK-to-India transfer, and the effect of coarser smart-meter intervals.
+
+## 3. Separate ARIMA one-step forecasting experiment
+
+The [ARIMA notebook](../REFIT_Washing_Machine_ARIMA.ipynb) asks a **different question**: predict the next House 2 washer-power minute from its **own past washer readings**. It uses the longest continuous one-minute run (28,724 minutes, May 2014), chronologically split into 14 training days, 3 validation days, and 4,244 test minutes. Validation MAE selected **ARIMA(1,0,0)** over predeclared `(2,0,0)` and `(1,0,1)` alternatives. No parameters were fitted on validation or test data.
+
+The selected model uses one autoregressive lag, no differencing, no moving-average lag, and a fitted constant. Its **training-only** estimates were constant **20.4409 W**, AR(1) coefficient **0.9486**, and innovation variance **3,319.0825 W²**; fitting converged (AIC **220,652.7**). At each validation/test minute the one-step forecast is conditioned on the **previous actual washer reading**, not the current or future reading. This requirement is the key reason it is a separate forecasting task.
+
+| One-step method | Test MAE | Test RMSE | Active F1 (≥20 W) |
+|:--|--:|--:|--:|
+| Always off | 13.5 W | 145.6 W | 0.000 |
+| Previous-minute persistence | **3.5 W** | 54.9 W | 0.930 |
+| ARIMA(1,0,0) | 4.8 W | **54.0 W** | 0.930 |
+
+![Actual and one-step predicted House 2 washer power on a held-out day](figures/arima_forecast.png)
+
+Both ARIMA and persistence follow an ongoing wash closely but can lag an unexpected start or sharp heating change. Persistence has the lower MAE; ARIMA slightly lowers RMSE. Their high F1 reflects **one-minute-ahead prediction with the previous actual washer reading available**, plus strong temporal persistence in the selected period. These scores must not be presented as improvements over the aggregate-only disaggregation models, which cannot observe the washer at inference time and were tested on unseen households.

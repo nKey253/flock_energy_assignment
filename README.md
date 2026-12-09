@@ -1,9 +1,10 @@
 # REFIT washing-machine analysis
 
-This folder documents the two executed notebooks in the repository root:
+This folder documents three executed notebooks in the repository root:
 
 - [`REFIT_Washing_Machine_Exploratory_Analysis.ipynb`](../REFIT_Washing_Machine_Exploratory_Analysis.ipynb): one-minute washing-machine use in Houses 2, 3, 5, and 6, including quality checks, cycle detection, timing, and plots.
-- [`REFIT_Washing_Machine_Disaggregation.ipynb`](../REFIT_Washing_Machine_Disaggregation.ipynb): aggregate-to-washer power estimation across all 19 eligible homes, using an always-off baseline, histogram gradient boosting, random forest, and degree-2 polynomial ridge regression.
+- [`REFIT_Washing_Machine_Disaggregation.ipynb`](../REFIT_Washing_Machine_Disaggregation.ipynb): aggregate-to-washer power estimation across all 19 eligible homes, using an always-off baseline, histogram gradient boosting, random forest, and degree-2 polynomial ridge regression. It also contains a clearly separate summary of the ARIMA forecast.
+- [`REFIT_Washing_Machine_ARIMA.ipynb`](../REFIT_Washing_Machine_ARIMA.ipynb): a separate one-step-ahead ARIMA forecast of House 2 washer power from its **own prior readings**. This is not an aggregate-to-washer disaggregation model.
 
 The remaining files are [`DATA.md`](DATA.md) for provenance and quality, [`RESULTS.md`](RESULTS.md) for findings, and [`Recommendation.md`](Recommendation.md) for a short utility-facing conclusion. Figures copied from the executed notebooks are in [`figures/`](figures/).
 
@@ -16,6 +17,7 @@ The remaining files are [`DATA.md`](DATA.md) for provenance and quality, [`RESUL
    ```bash
    jupyter nbconvert --to notebook --execute --inplace REFIT_Washing_Machine_Exploratory_Analysis.ipynb
    jupyter nbconvert --to notebook --execute --inplace REFIT_Washing_Machine_Disaggregation.ipynb
+   jupyter nbconvert --to notebook --execute --inplace REFIT_Washing_Machine_ARIMA.ipynb
    ```
 
 The notebooks are self-contained and display their tables and plots. They do not require a saved model file or a network service. The disaggregation notebook processes 19 large CSVs and takes longer than the EDA notebook.
@@ -31,6 +33,8 @@ The notebooks are self-contained and display their tables and plots. They do not
 ## Validation design and trade-offs
 
 The model split is by **whole household**: 13 training homes (1–11, 13, 15), three validation homes (16–18), and three untouched test homes (19–21). This prevents windows from the same home's time series entering both training and evaluation. Training uses an activity-enriched sample of 386,644 minutes; validation and test use every usable minute. Validation selects the boosted probability cutoff and the random-forest/polynomial watt cutoffs by active-minute F1. Test metrics are reported once on 1,870,125 pooled minutes.
+
+The separate ARIMA notebook chooses House 2's longest continuous observed minute run, fits on its first 14 days, selects among three predeclared orders on the next 3 days, and tests on the remaining 4,244 minutes. Its one-step predictions use the **previous actual washer reading**. Its metrics therefore cannot be compared directly with the household-heldout, aggregate-only disaggregation scores.
 
 The enriched training sample helps models see rare washer activity but distorts the natural off prevalence; validation cutoffs partly address this. Centred aggregate windows improve offline context but cannot be used unchanged for real-time alerts. Always-off is a strong MAE baseline because only **3.15%** of test minutes are active at ≥20 W. The notebooks report MAE, RMSE, active precision/recall/F1, and predicted-to-actual energy ratio so detection and power error are not confused.
 
